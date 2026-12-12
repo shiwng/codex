@@ -787,7 +787,7 @@ async fn load_config_or_exit(cli_config_overrides: CliConfigOverrides) -> Config
 }
 
 fn safe_format_key(key: &str) -> String {
-    if key.len() <= 13 {
+    if key.len() <= 13 || !key.is_char_boundary(8) || !key.is_char_boundary(key.len() - 5) {
         return "***".to_string();
     }
     let prefix = &key[..8];
@@ -958,5 +958,23 @@ base_url = "https://{address}"
     fn short_key_returns_stars() {
         let key = "sk-proj-12345";
         assert_eq!(safe_format_key(key), "***");
+    }
+
+    #[test]
+    fn key_with_multibyte_prefix_boundary_returns_stars() {
+        let key = format!("a{}12345", "é".repeat(7));
+        assert_eq!(safe_format_key(&key), "***");
+    }
+
+    #[test]
+    fn key_with_multibyte_suffix_boundary_returns_stars() {
+        let key = format!("abcdefghijklmnop{}", "é".repeat(3));
+        assert_eq!(safe_format_key(&key), "***");
+    }
+
+    #[test]
+    fn key_with_valid_multibyte_boundaries_still_formats() {
+        let key = format!("{}1234567890ABCDE", "é".repeat(4));
+        assert_eq!(safe_format_key(&key), "éééé***ABCDE");
     }
 }
